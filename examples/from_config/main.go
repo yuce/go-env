@@ -3,7 +3,7 @@ package main
 import (
 	"fmt"
 
-	env "codeberg.org/yuce/go-tickle-env"
+	"codeberg.org/yuce/go-env"
 )
 
 type Config struct {

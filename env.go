@@ -1,4 +1,4 @@
-package tickleenv
+package env
 
 import (
 	"errors"

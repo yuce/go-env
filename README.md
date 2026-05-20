@@ -1,4 +1,4 @@
-# Go Tickle Env
+# Go Env
 
 This is a Go library that reads configuration from file (`.env.tkl` in the current working directoy by default) to update the given `struct`.
 The configuration is in [Tickle](https://codeberg.org/yuce/tickle) configuration format.
@@ -9,7 +9,7 @@ If the configuration file doesn't exist, the configuration is loaded from enviro
 ```go
 
 import (
-    env "codeberg.org/yuce/go-tickle-env"
+    "codeberg.org/yuce/go-env"
 )
 
 type Config struct {

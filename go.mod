@@ -1,4 +1,4 @@
-module codeberg.org/yuce/go-tickle-env
+module codeberg.org/yuce/go-env
 
 go 1.25
 

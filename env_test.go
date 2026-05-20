@@ -1,9 +1,10 @@
-package tickleenv_test
+package env_test
 
 import (
-	env "codeberg.org/yuce/go-tickle-env"
 	"os"
 	"testing"
+
+	"codeberg.org/yuce/go-env"
 )
 
 func TestLoad_FileExists(t *testing.T) {
