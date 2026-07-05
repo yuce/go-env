@@ -7,7 +7,7 @@ import (
 	"reflect"
 	"strconv"
 
-	"codeberg.org/yuce/tickle/go-tickle"
+	"codeberg.org/yuce/go-tickle"
 	"github.com/yuce/mapstructure"
 )
 
