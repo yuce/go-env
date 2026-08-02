@@ -7,12 +7,13 @@ import (
 	"reflect"
 	"strconv"
 
-	"codeberg.org/yuce/go-tickle"
 	"github.com/yuce/mapstructure"
+
+	"codeberg.org/yuce/go-env/internal"
 )
 
 const (
-	defaultFilePath = ".env.tkl"
+	DefaultFilePath = ".env.tkl"
 	tagEnv          = "env"
 )
 
@@ -23,7 +24,7 @@ var (
 // Load loads configuration from the default .env.tkl file in the current working directory.
 // If the file does not exist, it loads from environment variables.
 func Load(dst any) error {
-	return LoadFromPath(defaultFilePath, dst)
+	return LoadFromPath(DefaultFilePath, dst)
 }
 
 // LoadFromPath loads configuration from the file at path.
@@ -32,7 +33,21 @@ func LoadFromPath(path string, dst any) error {
 	_, err := os.Stat(path)
 	if err == nil {
 		// File exists, load from file
-		return loadFromFile(path, dst)
+		m, err := internal.LoadFromPath(path)
+		if err != nil {
+			return err
+		}
+		dec, err := mapstructure.NewDecoder(&mapstructure.DecoderConfig{
+			Result:               dst,
+			TagName:              tagEnv,
+			IgnoreUntaggedFields: true,
+		})
+		if err != nil {
+			return fmt.Errorf("decoding: %w", err)
+		}
+		if err := dec.Decode(m); err != nil {
+			return fmt.Errorf("failed to decode map to struct: %w", err)
+		}
 	}
 	if os.IsNotExist(err) {
 		// File does not exist, load from environment
@@ -42,29 +57,9 @@ func LoadFromPath(path string, dst any) error {
 	return fmt.Errorf("failed to check file existence: %w", err)
 }
 
-func loadFromFile(path string, dst any) error {
-	content, err := os.ReadFile(path)
-	if err != nil {
-		return fmt.Errorf("failed to read file: %w", err)
-	}
-	m := map[string]any{}
-	if err := tickle.Parse(content, m); err != nil {
-		return fmt.Errorf("failed to parse tickle file: %w", err)
-	}
-	dec, err := mapstructure.NewDecoder(&mapstructure.DecoderConfig{
-		Result:               dst,
-		TagName:              tagEnv,
-		IgnoreUntaggedFields: true,
-	})
-	if err := dec.Decode(m); err != nil {
-		return fmt.Errorf("failed to decode map to struct: %w", err)
-	}
-	return nil
-}
-
 func loadFromEnv(dst any) error {
 	v := reflect.ValueOf(dst)
-	if v.Kind() != reflect.Ptr || v.Elem().Kind() != reflect.Struct {
+	if v.Kind() != reflect.Pointer || v.Elem().Kind() != reflect.Struct {
 		return ErrNotAPointerToStruct
 	}
 	v = v.Elem()

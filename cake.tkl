@@ -1,8 +1,12 @@
 
-all.dep: [
+task.all.dep: [
     | test
 ]
 
-test.do: [
+task.test.do: [
     | go test ./...
+]
+
+task.envtkl.do: [
+    | go build -o build/$(CAKE_TASK) -trimpath -ldflags="-s -w" ./cmd/$(CAKE_TASK)
 ]
