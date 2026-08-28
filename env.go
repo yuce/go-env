@@ -48,6 +48,7 @@ func LoadFromPath(path string, dst any) error {
 		if err := dec.Decode(m); err != nil {
 			return fmt.Errorf("failed to decode map to struct: %w", err)
 		}
+		return nil
 	}
 	if os.IsNotExist(err) {
 		// File does not exist, load from environment
