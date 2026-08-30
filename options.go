@@ -19,10 +19,22 @@ type KeyValues map[string]any
 type Options struct {
 	EnvFile        string
 	ValueProviders []ValueProvider
+	HomeDir        string
 }
 
-func (op *Options) applyDefaults() {
+func (op *Options) apply(opts []Option) error {
 	op.EnvFile = DefaultEnvFile
+	home, err := os.UserHomeDir()
+	// checking for nil!
+	if err == nil {
+		op.HomeDir = home
+	}
+	for _, opt := range opts {
+		if err := opt(op); err != nil {
+			return fmt.Errorf("env: configuration: %w", err)
+		}
+	}
+	return nil
 }
 
 type ValueProvider func() (KeyValues, error)
@@ -49,12 +61,11 @@ func WithValueProvider(provider ValueProvider) Option {
 func WithDefaultGlobalEnvFile() Option {
 	return func(opt *Options) error {
 		vp := func() (KeyValues, error) {
-			home, err := os.UserHomeDir()
-			if err != nil {
+			if opt.HomeDir == "" {
 				// global env file is optional
 				return nil, nil
 			}
-			path := filepath.Join(home, DefaultGlobalEnvFile)
+			path := filepath.Join(opt.HomeDir, DefaultGlobalEnvFile)
 			return loadEnvFromPath(path)
 		}
 		opt.ValueProviders = append(opt.ValueProviders, vp)
@@ -62,20 +73,29 @@ func WithDefaultGlobalEnvFile() Option {
 	}
 }
 
-//
-//func WithEnvPath(fullPath string) Option {
-//	return func(opt *Options) error {
-//		if fullPath == "" {
-//			return errors.New("path is required with WithEnvPath option")
-//		}
-//		vp := func() (KeyValues, error) {
-//			return loadEnvFromPath(fullPath)
-//		}
-//		opt.ValueProviders = append(opt.ValueProviders, vp)
-//		return nil
-//	}
-//}
-//
+// WithHomeDir sets the effective HOME dir.
+// This is useful mostly for testing.
+// If set, it must be the first option to be set.
+func WithHomeDir(dir string) Option {
+	return func(opt *Options) error {
+		opt.HomeDir = dir
+		return nil
+	}
+}
+
+func WithEnvPath(fullPath string) Option {
+	return func(opt *Options) error {
+		if fullPath == "" {
+			return errors.New("path is required with WithEnvPath option")
+		}
+		vp := func() (KeyValues, error) {
+			return loadEnvFromPath(fullPath)
+		}
+		opt.ValueProviders = append(opt.ValueProviders, vp)
+		return nil
+	}
+}
+
 //func WithEnvFile(filename string) Option {
 //	return func(opt *Options) error {
 //		filename = filepath.ToSlash(filename)

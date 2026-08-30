@@ -24,16 +24,8 @@ var (
 // If the file does not exist, it loads from environment variables.
 func Load(dst any, opts ...Option) error {
 	var o Options
-	o.applyDefaults()
-	for _, opt := range opts {
-		if err := opt(&o); err != nil {
-			return fmt.Errorf("env: configuration: %w", err)
-		}
-	}
-	if o.EnvFile != "" {
-		o.ValueProviders = append(o.ValueProviders, func() (KeyValues, error) {
-			return loadEnvFromPath(DefaultEnvFile)
-		})
+	if err := o.apply(opts); err != nil {
+		return err
 	}
 	return loadValues(dst, o)
 }
@@ -42,16 +34,7 @@ func Load(dst any, opts ...Option) error {
 // If the file does not exist, it loads from environment variables.
 // Deprecated
 func LoadFromPath(path string, dst any) error {
-	if path == "" {
-		return fmt.Errorf("env: path is required with LoadFromPath")
-	}
-	var o Options
-	o.applyDefaults()
-	o.EnvFile = path
-	o.ValueProviders = append(o.ValueProviders, func() (KeyValues, error) {
-		return loadEnvFromPath(o.EnvFile)
-	})
-	return loadValues(dst, o)
+	return Load(dst, WithEnvPath(path))
 }
 
 func loadValues(dst any, opts Options) error {
@@ -59,6 +42,9 @@ func loadValues(dst any, opts Options) error {
 	if v.Kind() != reflect.Pointer || v.Elem().Kind() != reflect.Struct {
 		return ErrNotAPointerToStruct
 	}
+	opts.ValueProviders = append(opts.ValueProviders, func() (KeyValues, error) {
+		return loadEnvFromPath(opts.EnvFile)
+	})
 	ok, err := loadFromValueProviders(opts.ValueProviders, dst)
 	if err != nil {
 		return err

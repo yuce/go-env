@@ -2,33 +2,27 @@ package env_test
 
 import (
 	"os"
+	"path/filepath"
 	"testing"
 
 	"codeberg.org/yuce/go-env"
 )
 
+type Config struct {
+	APIKey string `env:"API_KEY"`
+	Port   int    `env:"PORT"`
+}
+
 func TestLoad_FileExists(t *testing.T) {
-	type Config struct {
-		APIKey string `env:"API_KEY"`
-		Port   int    `env:"PORT"`
-	}
-	// Create a temporary tickle file
-	// TODO: path must point to a temporary file
-	path := ".test.env.tkl"
-	content := `API_KEY: "file_key"
-PORT: 8080`
-	err := os.WriteFile(path, []byte(content), 0644)
-	if err != nil {
-		t.Fatalf("failed to create test file: %v", err)
-	}
-	defer os.Remove(path)
+	path := filepath.Join(t.TempDir(), ".test.env.tkl")
+	createLocalConfig(t, path, "API_KEY: | file_key\nPORT: 8080")
 	// Set env var to ensure it's ignored
 	os.Setenv("API_KEY", "env_key")
 	os.Setenv("PORT", "7000")
 	defer os.Unsetenv("API_KEY")
 	defer os.Unsetenv("PORT")
 	var cfg Config
-	err = env.LoadFromPath(path, &cfg)
+	err := env.LoadFromPath(path, &cfg)
 	if err != nil {
 		t.Errorf("LoadFromPath failed: %v", err)
 	}
@@ -41,13 +35,9 @@ PORT: 8080`
 }
 
 func TestLoad_FileDoesNotExist(t *testing.T) {
-	type Config struct {
-		APIKey string `env:"API_KEY"`
-		Port   int    `env:"PORT"`
-	}
 	path := ".nonexistent.tkl"
 	// Ensure file does not exist
-	os.Remove(path)
+	_ = os.Remove(path)
 	// Set env vars
 	os.Setenv("API_KEY", "env_key")
 	os.Setenv("PORT", "7000")
@@ -85,7 +75,6 @@ func TestLoad_InvalidEnvValue(t *testing.T) {
 	//
 	path := ".nonexistent.tkl"
 	os.Remove(path)
-
 	os.Setenv("PORT", "not_a_number")
 	defer os.Unsetenv("PORT")
 	var cfg Config
@@ -107,5 +96,45 @@ func TestLoad_UnsupportedType(t *testing.T) {
 	err := env.LoadFromPath(path, &cfg)
 	if err == nil {
 		t.Error("expected error for unsupported type, got nil")
+	}
+}
+
+func TestValueProviders(t *testing.T) {
+	localName := ".test.env.tkl"
+	localDir := t.TempDir()
+	localPath := filepath.Join(localDir, localName)
+	createLocalConfig(t, localPath, "API_KEY: | from_local")
+	homeDir := t.TempDir()
+	globalPath := filepath.Join(homeDir, ".env.global.tkl")
+	createLocalConfig(t, globalPath, "API_KEY: | from_global\nPORT: 8080")
+	var cfg Config
+	if err := os.Chdir(localDir); err != nil {
+		t.Fatal(err)
+	}
+	err := env.Load(&cfg,
+		env.WithHomeDir(homeDir),
+		env.WithDefaultGlobalEnvFile(),
+		env.WithEnvFile(localName),
+	)
+	if err != nil {
+		t.Errorf("LoadFromPath failed: %v", err)
+	}
+	if cfg.APIKey != "from_local" {
+		t.Errorf("expected APIKey 'from_local', got '%s'", cfg.APIKey)
+	}
+	if cfg.Port != 8080 {
+		t.Errorf("expected Port 8080, got %d", cfg.Port)
+	}
+}
+
+func createLocalConfig(t *testing.T, path, content string) {
+	// Create a temporary tickle file
+	t.Logf("Temporary env file created at: %s", path)
+	t.Cleanup(func() {
+		_ = os.Remove(path)
+	})
+	err := os.WriteFile(path, []byte(content), 0644)
+	if err != nil {
+		t.Fatalf("failed to create test file: %v", err)
 	}
 }
