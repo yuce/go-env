@@ -7,6 +7,7 @@ import (
 	"os"
 	"reflect"
 	"strconv"
+	"strings"
 
 	"github.com/yuce/mapstructure"
 )
@@ -17,7 +18,8 @@ const (
 )
 
 var (
-	ErrNotAPointerToStruct = errors.New("destination must be a pointer to a struct")
+	ErrNotAPointerToStructOrMap = errors.New("destination must be a pointer to a struct or a string-to-any map")
+	ErrInvalidMap               = errors.New("destination is not a string-to-any map")
 )
 
 // Load loads configuration from the default .env.tkl file in the current working directory.
@@ -39,24 +41,51 @@ func LoadFromPath(path string, dst any) error {
 
 func loadValues(dst any, opts Options) error {
 	v := reflect.ValueOf(dst)
-	if v.Kind() != reflect.Pointer || v.Elem().Kind() != reflect.Struct {
-		return ErrNotAPointerToStruct
+	if v.Kind() != reflect.Map && (v.Kind() != reflect.Pointer || v.Elem().Kind() != reflect.Struct) {
+		return ErrNotAPointerToStructOrMap
 	}
 	opts.ValueProviders = append(opts.ValueProviders, func() (KeyValues, error) {
 		return loadEnvFromPath(opts.EnvFile)
 	})
-	ok, err := loadFromValueProviders(opts.ValueProviders, dst)
+	var kvs map[string]any
+	var ok bool
+	if v.Kind() == reflect.Map {
+		kvs, ok = dst.(map[string]any)
+		if !ok {
+			return ErrInvalidMap
+		}
+	} else {
+		kvs = map[string]any{}
+	}
+	ok, err := loadFromValueProviders(opts.ValueProviders, kvs)
 	if err != nil {
 		return err
 	}
-	if ok {
+	if ok && v.Kind() == reflect.Map {
 		return nil
 	}
-	return loadFromEnv(dst)
+	if ok {
+		dec, err := mapstructure.NewDecoder(&mapstructure.DecoderConfig{
+			Result:               dst,
+			TagName:              tagEnv,
+			IgnoreUntaggedFields: true,
+		})
+		if err != nil {
+			return fmt.Errorf("env: decoding: %w", err)
+		}
+		if err := dec.Decode(kvs); err != nil {
+			return fmt.Errorf("env: failed to decode map to struct: %w", err)
+		}
+		return nil
+	}
+	if v.Kind() == reflect.Map {
+		loadFromEnvMap(kvs)
+		return nil
+	}
+	return loadFromEnvStruct(dst)
 }
 
-func loadFromValueProviders(vps []ValueProvider, dst any) (ok bool, err error) {
-	kvs := map[string]any{}
+func loadFromValueProviders(vps []ValueProvider, kvs map[string]any) (ok bool, err error) {
 	for _, vp := range vps {
 		m, err := vp()
 		if err != nil {
@@ -67,23 +96,17 @@ func loadFromValueProviders(vps []ValueProvider, dst any) (ok bool, err error) {
 			ok = true
 		}
 	}
-	if ok {
-		dec, err := mapstructure.NewDecoder(&mapstructure.DecoderConfig{
-			Result:               dst,
-			TagName:              tagEnv,
-			IgnoreUntaggedFields: true,
-		})
-		if err != nil {
-			return false, fmt.Errorf("env: decoding: %w", err)
-		}
-		if err := dec.Decode(kvs); err != nil {
-			return false, fmt.Errorf("env: failed to decode map to struct: %w", err)
-		}
-	}
 	return ok, nil
 }
 
-func loadFromEnv(dst any) error {
+func loadFromEnvMap(dst map[string]any) {
+	for _, kv := range os.Environ() {
+		k, v, _ := strings.Cut(kv, "=")
+		dst[k] = v
+	}
+}
+
+func loadFromEnvStruct(dst any) error {
 	v := reflect.ValueOf(dst)
 	v = v.Elem()
 	t := v.Type()

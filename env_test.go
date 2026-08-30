@@ -63,7 +63,7 @@ func TestLoad_NotAPointerToStruct(t *testing.T) {
 	}
 	var cfg Config
 	err := env.Load(cfg) // Passing struct, not pointer
-	if err != env.ErrNotAPointerToStruct {
+	if err != env.ErrNotAPointerToStructOrMap {
 		t.Errorf("expected ErrNotAPointerToStruct, got %v", err)
 	}
 }
@@ -124,6 +124,48 @@ func TestValueProviders(t *testing.T) {
 	}
 	if cfg.Port != 8080 {
 		t.Errorf("expected Port 8080, got %d", cfg.Port)
+	}
+}
+
+func TestMapDestWithConfigFile(t *testing.T) {
+	localDir := t.TempDir()
+	localPath := filepath.Join(localDir, env.DefaultEnvFile)
+	createLocalConfig(t, localPath, "API_KEY: | from_local")
+	if err := os.Chdir(localDir); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Setenv("API_KEY", "from_env"); err != nil {
+		t.Fatal(err)
+	}
+	cfg := map[string]any{}
+	err := env.Load(cfg)
+	if err != nil {
+		t.Errorf("LoadFromPath failed: %v", err)
+	}
+	apiKey, _ := cfg["API_KEY"]
+	target := "from_local"
+	if apiKey != target {
+		t.Errorf("expected APIKey '%s', got '%s'", target, apiKey)
+	}
+}
+
+func TestMapDestWithEnv(t *testing.T) {
+	localDir := t.TempDir()
+	if err := os.Chdir(localDir); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Setenv("API_KEY", "from_env"); err != nil {
+		t.Fatal(err)
+	}
+	cfg := map[string]any{}
+	err := env.Load(cfg)
+	if err != nil {
+		t.Errorf("LoadFromPath failed: %v", err)
+	}
+	apiKey, _ := cfg["API_KEY"]
+	target := "from_env"
+	if apiKey != target {
+		t.Errorf("expected APIKey '%s', got '%s'", target, apiKey)
 	}
 }
 
