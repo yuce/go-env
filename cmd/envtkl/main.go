@@ -22,7 +22,7 @@ func run() error {
 		fmt.Printf("Usage: %s program [arg1 ...]\n", os.Args[0])
 		return nil
 	}
-	m, err := internal.LoadFromPath(env.DefaultFilePath)
+	m, err := internal.LoadFromPath(env.DefaultEnvFile)
 	if err != nil {
 		return err
 	}
