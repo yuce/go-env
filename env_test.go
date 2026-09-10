@@ -158,14 +158,14 @@ func TestMapDestWithEnv(t *testing.T) {
 		t.Fatal(err)
 	}
 	cfg := map[string]any{}
-	err := env.Load(cfg)
+	err := env.Load(cfg, env.UseEnviron(true))
 	if err != nil {
 		t.Errorf("LoadFromPath failed: %v", err)
 	}
 	apiKey, _ := cfg["API_KEY"]
 	target := "from_env"
 	if apiKey != target {
-		t.Errorf("expected APIKey '%s', got '%s'", target, apiKey)
+		t.Errorf("expected APIKey %q, got %q", target, apiKey)
 	}
 }
 

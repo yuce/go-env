@@ -36,7 +36,7 @@ func Load(dst any, opts ...Option) error {
 // If the file does not exist, it loads from environment variables.
 // Deprecated
 func LoadFromPath(path string, dst any) error {
-	return Load(dst, WithEnvPath(path))
+	return Load(dst, WithEnvPath(path), UseEnviron(true))
 }
 
 func loadValues(dst any, opts Options) error {
@@ -76,6 +76,9 @@ func loadValues(dst any, opts Options) error {
 		if err := dec.Decode(kvs); err != nil {
 			return fmt.Errorf("env: failed to decode map to struct: %w", err)
 		}
+		return nil
+	}
+	if !opts.UseEnviron {
 		return nil
 	}
 	if v.Kind() == reflect.Map {

@@ -20,6 +20,7 @@ type Options struct {
 	EnvFile        string
 	ValueProviders []ValueProvider
 	HomeDir        string
+	UseEnviron     bool
 }
 
 func (op *Options) apply(opts []Option) error {
@@ -40,6 +41,13 @@ func (op *Options) apply(opts []Option) error {
 type ValueProvider func() (KeyValues, error)
 
 type Option func(opt *Options) error
+
+func UseEnviron(enabled bool) Option {
+	return func(opt *Options) error {
+		opt.UseEnviron = enabled
+		return nil
+	}
+}
 
 func WithEnvFile(filename string) Option {
 	return func(opt *Options) error {
