@@ -8,5 +8,7 @@ codeberg.org/yuce/go-tickle v0.3.1 h1:PfjmiaGlYcLQxBmmsQV2oJlphmvttV1N0eedHCxyBr
 codeberg.org/yuce/go-tickle v0.3.1/go.mod h1:+L1rrPhUR/TfnQwCTFRdXEGAqO90IHoZtdRBcJ7mhcY=
 codeberg.org/yuce/go-tickle v0.3.3 h1:FaVtejI4E9RgG2awcjanjArpgF3AILNVYSwChddodpM=
 codeberg.org/yuce/go-tickle v0.3.3/go.mod h1:+L1rrPhUR/TfnQwCTFRdXEGAqO90IHoZtdRBcJ7mhcY=
+codeberg.org/yuce/go-tickle v0.4.0 h1:pZzF8VRAmOqWJpAtdWhD2nzIyvPsOmb+GnadWGNbg50=
+codeberg.org/yuce/go-tickle v0.4.0/go.mod h1:+L1rrPhUR/TfnQwCTFRdXEGAqO90IHoZtdRBcJ7mhcY=
 github.com/yuce/mapstructure v0.0.0-20250921161917-c4d4f21a53a0 h1:rtfvEkG7o1bbkmPr3LTjeg/tgNY0eFjtTcWchaQVsGQ=
 github.com/yuce/mapstructure v0.0.0-20250921161917-c4d4f21a53a0/go.mod h1:p6ub2dIUNoQ+OhoIUH+c6bTdsndjbFCODUteQaPBK/w=
