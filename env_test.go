@@ -353,3 +353,116 @@ func TestLoad_SliceUintAndBool(t *testing.T) {
 		}
 	}
 }
+
+func TestLoad_TickNumberPrefixes_Int(t *testing.T) {
+	type PrefixConfig struct {
+		Hex     int `env:"HEX_VAL"`
+		Octal   int `env:"OCTAL_VAL"`
+		Decimal int `env:"DECIMAL_VAL"`
+	}
+	path := ".nonexistent.tkl"
+	os.Remove(path)
+	os.Setenv("HEX_VAL", "0xff")
+	os.Setenv("OCTAL_VAL", "0o17")
+	os.Setenv("DECIMAL_VAL", "0d42")
+	defer os.Unsetenv("HEX_VAL")
+	defer os.Unsetenv("OCTAL_VAL")
+	defer os.Unsetenv("DECIMAL_VAL")
+	var cfg PrefixConfig
+	err := env.LoadFromPath(path, &cfg)
+	if err != nil {
+		t.Errorf("LoadFromPath failed: %v", err)
+	}
+	if cfg.Hex != 255 {
+		t.Errorf("expected Hex 255, got %d", cfg.Hex)
+	}
+	if cfg.Octal != 15 {
+		t.Errorf("expected Octal 15, got %d", cfg.Octal)
+	}
+	if cfg.Decimal != 42 {
+		t.Errorf("expected Decimal 42, got %d", cfg.Decimal)
+	}
+}
+
+func TestLoad_TickNumberPrefixes_Uint(t *testing.T) {
+	type PrefixConfig struct {
+		Hex     uint `env:"HEX_VAL"`
+		Octal   uint `env:"OCTAL_VAL"`
+		Decimal uint `env:"DECIMAL_VAL"`
+	}
+	path := ".nonexistent.tkl"
+	os.Remove(path)
+	os.Setenv("HEX_VAL", "0xff")
+	os.Setenv("OCTAL_VAL", "0o17")
+	os.Setenv("DECIMAL_VAL", "0d42")
+	defer os.Unsetenv("HEX_VAL")
+	defer os.Unsetenv("OCTAL_VAL")
+	defer os.Unsetenv("DECIMAL_VAL")
+	var cfg PrefixConfig
+	err := env.LoadFromPath(path, &cfg)
+	if err != nil {
+		t.Errorf("LoadFromPath failed: %v", err)
+	}
+	if cfg.Hex != 255 {
+		t.Errorf("expected Hex 255, got %d", cfg.Hex)
+	}
+	if cfg.Octal != 15 {
+		t.Errorf("expected Octal 15, got %d", cfg.Octal)
+	}
+	if cfg.Decimal != 42 {
+		t.Errorf("expected Decimal 42, got %d", cfg.Decimal)
+	}
+}
+
+func TestLoad_TickNumberPrefixes_Slice(t *testing.T) {
+	type SliceConfig struct {
+		HexPorts   []int  `env:"HEX_PORTS"`
+		OctalUints []uint `env:"OCTAL_UINTS"`
+	}
+	path := ".nonexistent.tkl"
+	os.Remove(path)
+	os.Setenv("HEX_PORTS", "0x1f4,0x2")
+	os.Setenv("OCTAL_UINTS", "0o10,0o25")
+	defer os.Unsetenv("HEX_PORTS")
+	defer os.Unsetenv("OCTAL_UINTS")
+	var cfg SliceConfig
+	err := env.LoadFromPath(path, &cfg)
+	if err != nil {
+		t.Errorf("LoadFromPath failed: %v", err)
+	}
+	if len(cfg.HexPorts) != 2 {
+		t.Errorf("expected 2 hex ports, got %d", len(cfg.HexPorts))
+	} else {
+		if cfg.HexPorts[0] != 500 {
+			t.Errorf("expected HexPorts[0] 500, got %d", cfg.HexPorts[0])
+		}
+		if cfg.HexPorts[1] != 2 {
+			t.Errorf("expected HexPorts[1] 2, got %d", cfg.HexPorts[1])
+		}
+	}
+	if len(cfg.OctalUints) != 2 {
+		t.Errorf("expected 2 octal uints, got %d", len(cfg.OctalUints))
+	} else {
+		if cfg.OctalUints[0] != 8 {
+			t.Errorf("expected OctalUints[0] 8, got %d", cfg.OctalUints[0])
+		}
+		if cfg.OctalUints[1] != 21 {
+			t.Errorf("expected OctalUints[1] 21, got %d", cfg.OctalUints[1])
+		}
+	}
+}
+
+func TestLoad_TickNumberPrefixes_Invalid(t *testing.T) {
+	type PrefixConfig struct {
+		Hex int `env:"HEX_VAL"`
+	}
+	path := ".nonexistent.tkl"
+	os.Remove(path)
+	os.Setenv("HEX_VAL", "0xZZ")
+	defer os.Unsetenv("HEX_VAL")
+	var cfg PrefixConfig
+	err := env.LoadFromPath(path, &cfg)
+	if err == nil {
+		t.Error("expected error for invalid hex value, got nil")
+	}
+}

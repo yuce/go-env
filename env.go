@@ -139,13 +139,13 @@ func setField(field reflect.Value, val string) error {
 	case reflect.String:
 		field.SetString(val)
 	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
-		i, err := strconv.ParseInt(val, 10, 64)
+		i, err := parseTickleInt(val)
 		if err != nil {
 			return err
 		}
 		field.SetInt(i)
 	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
-		u, err := strconv.ParseUint(val, 10, 64)
+		u, err := parseTickleUint(val)
 		if err != nil {
 			return err
 		}
@@ -183,13 +183,13 @@ func setSliceElement(elem reflect.Value, val string) error {
 	case reflect.String:
 		elem.SetString(val)
 	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
-		i, err := strconv.ParseInt(val, 10, 64)
+		i, err := parseTickleInt(val)
 		if err != nil {
 			return err
 		}
 		elem.SetInt(i)
 	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
-		u, err := strconv.ParseUint(val, 10, 64)
+		u, err := parseTickleUint(val)
 		if err != nil {
 			return err
 		}
@@ -210,4 +210,42 @@ func setSliceElement(elem reflect.Value, val string) error {
 		return fmt.Errorf("unsupported slice element type: %s", elem.Kind())
 	}
 	return nil
+}
+
+func parseTickleInt(val string) (int64, error) {
+	switch {
+	case strings.HasPrefix(val, "0x") || strings.HasPrefix(val, "0X"):
+		u, err := strconv.ParseUint(val[2:], 16, 64)
+		if err != nil {
+			return 0, err
+		}
+		return int64(u), nil
+	case strings.HasPrefix(val, "0o") || strings.HasPrefix(val, "0O"):
+		u, err := strconv.ParseUint(val[2:], 8, 64)
+		if err != nil {
+			return 0, err
+		}
+		return int64(u), nil
+	case strings.HasPrefix(val, "0d") || strings.HasPrefix(val, "0D"):
+		u, err := strconv.ParseUint(val[2:], 10, 64)
+		if err != nil {
+			return 0, err
+		}
+		return int64(u), nil
+	default:
+		return strconv.ParseInt(val, 10, 64)
+	}
+}
+
+func parseTickleUint(val string) (uint64, error) {
+	switch {
+	case strings.HasPrefix(val, "0x") || strings.HasPrefix(val, "0X"):
+		return strconv.ParseUint(val[2:], 16, 64)
+	case strings.HasPrefix(val, "0o") || strings.HasPrefix(val, "0O"):
+		return strconv.ParseUint(val[2:], 8, 64)
+	case strings.HasPrefix(val, "0d") || strings.HasPrefix(val, "0D"):
+		return strconv.ParseUint(val[2:], 10, 64)
+	default:
+		return strconv.ParseUint(val, 10, 64)
+	}
 }
