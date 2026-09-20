@@ -43,6 +43,17 @@ The following types are supported as field types in the target struct:
 * `int`, `int16`, `int32`, `int64` and their unsigned variants
 * `float32`, `float64`
 * `bool`. `false` string is mapped to `false`, `true` string is mapped to `true`.
+* Slices of the above types, e.g. `[]string`, `[]int`, `[]float64`, `[]bool`.
+
+Slices can be populated from either source:
+* From a Tickle file, use the list syntax, e.g. `PORTS: [5000, 6000]` or:
+  ```
+  USER_NAMES: [
+      | admin1
+      | admin2
+  ]
+  ```
+* From environment variables, provide a comma-separated string, e.g. `PORTS=5000,6000`.
 
 ## Examples
 
