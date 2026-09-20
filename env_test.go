@@ -180,3 +180,176 @@ func createLocalConfig(t *testing.T, path, content string) {
 		t.Fatalf("failed to create test file: %v", err)
 	}
 }
+
+func TestLoad_SliceFromFile(t *testing.T) {
+	type SliceConfig struct {
+		Addr      string   `env:"ADDRESS"`
+		Usernames []string `env:"USER_NAMES"`
+		Ports     []int    `env:"PORTS"`
+	}
+	path := filepath.Join(t.TempDir(), ".test.env.tkl")
+	createLocalConfig(t, path, `ADDRESS: | http://myapp.com
+USER_NAMES: [
+    | admin1
+    | admin2
+]
+PORTS: [5000, 6000]`)
+	var cfg SliceConfig
+	err := env.LoadFromPath(path, &cfg)
+	if err != nil {
+		t.Errorf("LoadFromPath failed: %v", err)
+	}
+	if cfg.Addr != "http://myapp.com" {
+		t.Errorf("expected Addr 'http://myapp.com', got '%s'", cfg.Addr)
+	}
+	if len(cfg.Usernames) != 2 {
+		t.Errorf("expected 2 usernames, got %d", len(cfg.Usernames))
+	} else {
+		if cfg.Usernames[0] != "admin1" {
+			t.Errorf("expected Usernames[0] 'admin1', got '%s'", cfg.Usernames[0])
+		}
+		if cfg.Usernames[1] != "admin2" {
+			t.Errorf("expected Usernames[1] 'admin2', got '%s'", cfg.Usernames[1])
+		}
+	}
+	if len(cfg.Ports) != 2 {
+		t.Errorf("expected 2 ports, got %d", len(cfg.Ports))
+	} else {
+		if cfg.Ports[0] != 5000 {
+			t.Errorf("expected Ports[0] 5000, got %d", cfg.Ports[0])
+		}
+		if cfg.Ports[1] != 6000 {
+			t.Errorf("expected Ports[1] 6000, got %d", cfg.Ports[1])
+		}
+	}
+}
+
+func TestLoad_SliceFromEnv(t *testing.T) {
+	type SliceConfig struct {
+		Addr      string    `env:"ADDRESS"`
+		Usernames []string  `env:"USER_NAMES"`
+		Ports     []int     `env:"PORTS"`
+		Rates     []float64 `env:"RATES"`
+	}
+	path := ".nonexistent.tkl"
+	os.Remove(path)
+	os.Setenv("ADDRESS", "http://myapp.com")
+	os.Setenv("USER_NAMES", "admin1,admin2")
+	os.Setenv("PORTS", "5000,6000")
+	os.Setenv("RATES", "1.5,2.5")
+	defer os.Unsetenv("ADDRESS")
+	defer os.Unsetenv("USER_NAMES")
+	defer os.Unsetenv("PORTS")
+	defer os.Unsetenv("RATES")
+	var cfg SliceConfig
+	err := env.LoadFromPath(path, &cfg)
+	if err != nil {
+		t.Errorf("LoadFromPath failed: %v", err)
+	}
+	if cfg.Addr != "http://myapp.com" {
+		t.Errorf("expected Addr 'http://myapp.com', got '%s'", cfg.Addr)
+	}
+	if len(cfg.Usernames) != 2 {
+		t.Errorf("expected 2 usernames, got %d", len(cfg.Usernames))
+	} else {
+		if cfg.Usernames[0] != "admin1" {
+			t.Errorf("expected Usernames[0] 'admin1', got '%s'", cfg.Usernames[0])
+		}
+		if cfg.Usernames[1] != "admin2" {
+			t.Errorf("expected Usernames[1] 'admin2', got '%s'", cfg.Usernames[1])
+		}
+	}
+	if len(cfg.Ports) != 2 {
+		t.Errorf("expected 2 ports, got %d", len(cfg.Ports))
+	} else {
+		if cfg.Ports[0] != 5000 {
+			t.Errorf("expected Ports[0] 5000, got %d", cfg.Ports[0])
+		}
+		if cfg.Ports[1] != 6000 {
+			t.Errorf("expected Ports[1] 6000, got %d", cfg.Ports[1])
+		}
+	}
+	if len(cfg.Rates) != 2 {
+		t.Errorf("expected 2 rates, got %d", len(cfg.Rates))
+	} else {
+		if cfg.Rates[0] != 1.5 {
+			t.Errorf("expected Rates[0] 1.5, got %f", cfg.Rates[0])
+		}
+		if cfg.Rates[1] != 2.5 {
+			t.Errorf("expected Rates[1] 2.5, got %f", cfg.Rates[1])
+		}
+	}
+}
+
+func TestLoad_SliceSingleElement(t *testing.T) {
+	type SliceConfig struct {
+		Names []string `env:"NAMES"`
+	}
+	path := ".nonexistent.tkl"
+	os.Remove(path)
+	os.Setenv("NAMES", "solo")
+	defer os.Unsetenv("NAMES")
+	var cfg SliceConfig
+	err := env.LoadFromPath(path, &cfg)
+	if err != nil {
+		t.Errorf("LoadFromPath failed: %v", err)
+	}
+	if len(cfg.Names) != 1 {
+		t.Errorf("expected 1 name, got %d", len(cfg.Names))
+	} else if cfg.Names[0] != "solo" {
+		t.Errorf("expected Names[0] 'solo', got '%s'", cfg.Names[0])
+	}
+}
+
+func TestLoad_SliceInvalidElement(t *testing.T) {
+	type SliceConfig struct {
+		Ports []int `env:"PORTS"`
+	}
+	path := ".nonexistent.tkl"
+	os.Remove(path)
+	os.Setenv("PORTS", "5000,not_a_number")
+	defer os.Unsetenv("PORTS")
+	var cfg SliceConfig
+	err := env.LoadFromPath(path, &cfg)
+	if err == nil {
+		t.Error("expected error for invalid slice element, got nil")
+	}
+}
+
+func TestLoad_SliceUintAndBool(t *testing.T) {
+	type SliceConfig struct {
+		UintPorts []uint `env:"UINT_PORTS"`
+		Flags     []bool `env:"FLAGS"`
+	}
+	path := ".nonexistent.tkl"
+	os.Remove(path)
+	os.Setenv("UINT_PORTS", "80,443")
+	os.Setenv("FLAGS", "true,false")
+	defer os.Unsetenv("UINT_PORTS")
+	defer os.Unsetenv("FLAGS")
+	var cfg SliceConfig
+	err := env.LoadFromPath(path, &cfg)
+	if err != nil {
+		t.Errorf("LoadFromPath failed: %v", err)
+	}
+	if len(cfg.UintPorts) != 2 {
+		t.Errorf("expected 2 uint ports, got %d", len(cfg.UintPorts))
+	} else {
+		if cfg.UintPorts[0] != 80 {
+			t.Errorf("expected UintPorts[0] 80, got %d", cfg.UintPorts[0])
+		}
+		if cfg.UintPorts[1] != 443 {
+			t.Errorf("expected UintPorts[1] 443, got %d", cfg.UintPorts[1])
+		}
+	}
+	if len(cfg.Flags) != 2 {
+		t.Errorf("expected 2 flags, got %d", len(cfg.Flags))
+	} else {
+		if cfg.Flags[0] != true {
+			t.Errorf("expected Flags[0] true, got %v", cfg.Flags[0])
+		}
+		if cfg.Flags[1] != false {
+			t.Errorf("expected Flags[1] false, got %v", cfg.Flags[1])
+		}
+	}
+}

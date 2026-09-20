@@ -162,8 +162,52 @@ func setField(field reflect.Value, val string) error {
 			return err
 		}
 		field.SetBool(b)
+	case reflect.Slice:
+		parts := strings.Split(val, ",")
+		slice := reflect.MakeSlice(field.Type(), len(parts), len(parts))
+		for i := range parts {
+			part := strings.TrimSpace(parts[i])
+			if err := setSliceElement(slice.Index(i), part); err != nil {
+				return fmt.Errorf("element %d: %w", i, err)
+			}
+		}
+		field.Set(slice)
 	default:
 		return fmt.Errorf("unsupported type: %s", field.Kind())
+	}
+	return nil
+}
+
+func setSliceElement(elem reflect.Value, val string) error {
+	switch elem.Kind() {
+	case reflect.String:
+		elem.SetString(val)
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		i, err := strconv.ParseInt(val, 10, 64)
+		if err != nil {
+			return err
+		}
+		elem.SetInt(i)
+	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
+		u, err := strconv.ParseUint(val, 10, 64)
+		if err != nil {
+			return err
+		}
+		elem.SetUint(u)
+	case reflect.Float32, reflect.Float64:
+		f, err := strconv.ParseFloat(val, 64)
+		if err != nil {
+			return err
+		}
+		elem.SetFloat(f)
+	case reflect.Bool:
+		b, err := strconv.ParseBool(val)
+		if err != nil {
+			return err
+		}
+		elem.SetBool(b)
+	default:
+		return fmt.Errorf("unsupported slice element type: %s", elem.Kind())
 	}
 	return nil
 }

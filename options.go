@@ -104,20 +104,6 @@ func WithEnvPath(fullPath string) Option {
 	}
 }
 
-//func WithEnvFile(filename string) Option {
-//	return func(opt *Options) error {
-//		filename = filepath.ToSlash(filename)
-//		if strings.Contains(filename, "/") {
-//			return errors.New("filename must not contain a forward or backward slash with WithEnvFile option")
-//		}
-//		vp := func() (KeyValues, error) {
-//			return loadEnvFromPath(DefaultEnvFile)
-//		}
-//		opt.ValueProviders = append(opt.ValueProviders, vp)
-//		return nil
-//	}
-//}
-
 func loadEnvFromPath(path string) (KeyValues, error) {
 	kvs, err := internal.LoadFromPath(path)
 	if err != nil {
