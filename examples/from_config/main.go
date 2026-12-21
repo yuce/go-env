@@ -3,7 +3,7 @@ package main
 import (
 	"fmt"
 
-	"codeberg.org/yuce/go-env"
+	"github.com/yuce/go-env"
 )
 
 type Config struct {

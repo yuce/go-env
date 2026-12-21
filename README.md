@@ -9,7 +9,7 @@ If the configuration file doesn't exist, the configuration is loaded from enviro
 ```go
 
 import (
-    "codeberg.org/yuce/go-env"
+    "github.com/yuce/go-env"
 )
 
 type Config struct {

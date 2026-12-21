@@ -1,8 +1,8 @@
-module codeberg.org/yuce/go-env
+module github.com/yuce/go-env
 
 go 1.27
 
 require (
-	codeberg.org/yuce/go-tickle v0.4.0
+	github.com/yuce/go-tkl v0.4.2
 	github.com/yuce/mapstructure v0.0.0-20250921161917-c4d4f21a53a0
 )

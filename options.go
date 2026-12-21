@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"codeberg.org/yuce/go-env/internal"
+	"github.com/yuce/go-env/internal"
 )
 
 const (

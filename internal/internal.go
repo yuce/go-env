@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"os"
 
-	"codeberg.org/yuce/go-tickle"
+	"github.com/yuce/go-tkl"
 )
 
 func LoadFromPath(path string) (map[string]any, error) {
@@ -13,7 +13,7 @@ func LoadFromPath(path string) (map[string]any, error) {
 		return nil, fmt.Errorf("failed to read file: %w", err)
 	}
 	m := map[string]any{}
-	if err := tickle.Parse(content, m); err != nil {
+	if err := tkl.Parse(content, m); err != nil {
 		return nil, fmt.Errorf("failed to parse tickle file: %w", err)
 	}
 	return m, nil
